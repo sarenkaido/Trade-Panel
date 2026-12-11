@@ -2993,8 +2993,7 @@ var box=document.createElement('div');box.className='sec obk';box.id='obk';
 box.innerHTML='<div class="obt">'+L('چک اوردر بوک','Order book check')+'</div>'
 +'<div class="obr"><div><label>'+L('کوین','Coin')+'</label><input id="ob-coin" autocomplete="off" placeholder="BTC / TSLA"></div>'
 +'<div><label>'+L('صرافی','Exchange')+'</label><select id="ob-ex"></select></div></div>'
-+'<div class="obr"><div><label>'+L('فاصله بعد از دیوار (تیک)','Gap after the wall (ticks)')+'</label><input id="ob-tk" inputmode="numeric" autocomplete="off" value="10"></div>'
-+'<div><label>'+L('بازار','Market')+'</label><select id="ob-mk"><option value="perp">'+L('فیوچرز','Perp')+'</option><option value="spot">'+L('اسپات','Spot')+'</option></select></div></div>'
++'<div class="obr"><div><label>'+L('بازار','Market')+'</label><select id="ob-mk"><option value="perp">'+L('فیوچرز','Perp')+'</option><option value="spot">'+L('اسپات','Spot')+'</option></select></div></div>'
 +'<details id="ob-add"><summary>'+L('＋ صرافی دلخواه (بدون key)','+ Custom exchange (no key)')+'</summary>'
 +'<div class="obh">'+L('آدرس عمومی depth را وارد کن. در آدرس می‌توانی از {base} ، {symbol} (BTCUSDT) ، {dash} (BTC-USDT) و {under} (BTC_USDT) استفاده کنی. مسیر bids و asks با نقطه جدا می‌شود، مثلاً data.bids','Enter the public depth URL. Use {base}, {symbol} (BTCUSDT), {dash} (BTC-USDT) or {under} (BTC_USDT). Paths to bids / asks are dot-separated, e.g. data.bids')+'</div>'
 +'<input id="ob-cn" autocomplete="off" placeholder="'+L('نام صرافی','Name')+'">'
@@ -3038,19 +3037,20 @@ function analyze(d,ref,sl,tp,ticks,qty,exName){
  var tpWalls=[],slWalls=[];
  if(dir==='short'){tpWalls=bw.filter(function(w){return w.top<(trig||ref)&&tp>0&&w.top>=tp}).sort(function(a,b){return b.top-a.top});slWalls=aw.filter(function(w){return w.top>ref&&w.top<=sl}).sort(function(a,b){return a.top-b.top})}
  else{tpWalls=aw.filter(function(w){return w.top>(trig||ref)&&tp>0&&w.top<=tp}).sort(function(a,b){return a.top-b.top});slWalls=bw.filter(function(w){return w.top<ref&&w.top>=sl}).sort(function(a,b){return b.top-a.top})}
- var h='<div class="obs">'+esc2(exName)+' · '+L('قیمت میانی','mid')+' '+pf(mid)+' · '+L('اسپرد','spread')+' '+pf(asks[0][0]-bids[0][0])+' · '+L('تیک','tick')+' '+pf(tick)+'</div>';
- if(d.approx)h+='<div class="obw">'+L('اندازهٔ قرارداد این صرافی مشخص نشد؛ مبلغ‌های دلاری تقریبی‌اند (نسبت دیوارها درست است).','Contract size unknown for this exchange: dollar amounts are approximate (wall ratios are still right).')+'</div>';
- if(wall){h+='<div class="obg"><div class="obgl">'+(dir==='short'?L('شورت: نزدیک‌ترین دیوار خرید زیر ورود','Short: nearest buy wall under your entry'):L('لانگ: نزدیک‌ترین دیوار فروش بالای ورود','Long: nearest sell wall above your entry'))+'</div>'
-  +'<div class="obgv"><span>'+pf(wall.top)+'</span><em>'+usd(wall.n)+' · ×'+wall.x.toFixed(1)+'</em></div>'
-  +'<div class="obgl">'+L('تریگر پیشنهادی (','Suggested trigger (')+ticks+L(' تیک بعد از دیوار)',' ticks past the wall)')+'</div>'
-  +'<div class="obgv big"><span>'+pf(trig)+'</span><button type="button" class="obb" id="ob-use" data-p="'+pf(trig)+'">'+L('استفاده به‌عنوان ورود','Use as entry')+'</button></div></div>'}
- else h+='<div class="obw">'+L('دیوار مشخصی در این سمت پیدا نشد؛ ورود تو بدون مانع سنگینه.','No clear wall on that side: your entry has no heavy order in front of it.')+'</div>';
- function lst(t,a,cls){if(!a.length)return '';var s='<div class="obl '+cls+'"><b>'+t+'</b>';a.slice(0,4).forEach(function(w){s+='<span>'+pf(w.top)+' · '+usd(w.n)+' · ×'+w.x.toFixed(1)+' · '+(Math.abs(w.top-ref)/ref*100).toFixed(2)+'%</span>'});return s+'</div>'}
- h+=lst(L('دیوار قبل از تارگت (احتمال گیر کردن قیمت)','Walls before your target (price may stall)'),tpWalls,'bad');
- h+=lst(L('دیوار بین ورود و استاپ (محافظ استاپ)','Walls between entry and stop (protect the stop)'),slWalls,'good');
+ var h='<div class="obs">'+esc2(exName)+' · '+L('قیمت فعلی','price')+' '+pf(mid)+'</div>';
+ if(d.approx)h+='<div class="obw">'+L('مبلغ‌های دلاری این صرافی تقریبی‌اند.','Dollar amounts for this exchange are approximate.')+'</div>';
+ var wr=function(w){return w.hi>w.lo?pf(w.lo)+' – '+pf(w.hi):pf(w.top)};
+ if(wall){h+='<div class="obg"><div class="obgl">'+(dir==='short'?L('اوردر سنگین خرید (دیوار) زیر ورود تو','Heavy buy orders (wall) under your entry'):L('اوردر سنگین فروش (دیوار) بالای ورود تو','Heavy sell orders (wall) above your entry'))+'</div>'
+  +'<div class="obgv"><span>'+wr(wall)+'</span><em>'+usd(wall.n)+'</em></div>'
+  +'<div class="obgl">'+L('قیمت ورود پیشنهادی (اولین قیمت بعد از رد شدن از دیوار)','Suggested entry (first price after passing the wall)')+'</div>'
+  +'<div class="obgv big"><span>'+pf(trig)+'</span><button type="button" class="obb" id="ob-use" data-p="'+pf(trig)+'">'+L('استفاده','Use')+'</button></div></div>'}
+ else h+='<div class="obw">'+L('اوردر سنگینی سر راه ورود تو پیدا نشد.','No heavy orders found in front of your entry.')+'</div>';
+ function lst(t,a,cls){if(!a.length)return '';var s='<div class="obl '+cls+'"><b>'+t+'</b>';a.slice(0,3).forEach(function(w){s+='<span>'+pf(w.top)+' — '+usd(w.n)+'</span>'});return s+'</div>'}
+ h+=lst(L('سر راه تارگت اوردر سنگین هست؛ ممکنه قیمت اینجا گیر کنه','Heavy orders before your target; price may stall there'),tpWalls,'bad');
+ h+=lst(L('بین ورود و استاپ اوردر سنگین هست؛ از استاپ محافظت می‌کنه','Heavy orders between entry and stop; they protect your stop'),slWalls,'good');
  if(qty>0){var side=dir==='short'?bids:asks,rem=qty,cost=0;for(var i=0;i<side.length&&rem>0;i++){var t=Math.min(rem,side[i][1]);cost+=t*side[i][0];rem-=t}
-  if(rem>qty*1e-6)h+='<div class="obw">'+L('عمق کتاب برای این حجم کافی نیست.','The book is not deep enough for this size.')+'</div>';
-  else{var avg=cost/qty,best=side[0][0],sp=Math.abs(best-avg)/best*100;h+='<div class="obs">'+L('اگر با مارکت پر شود: میانگین ','Market fill: average ')+pf(avg)+' · '+L('اسلیپیج ','slippage ')+sp.toFixed(3)+'% ('+usd(Math.abs(best-avg)*qty)+')</div>'}}
+  if(rem>qty*1e-6)h+='<div class="obw">'+L('عمق بازار برای این حجم کافی نیست.','The book is not deep enough for this size.')+'</div>';
+  else{var avg=cost/qty,best=side[0][0],sp=Math.abs(best-avg)/best*100;h+='<div class="obs">'+L('اگر با مارکت وارد بشی، میانگین قیمت ','If you enter at market, average price ')+pf(avg)+' ('+L('اسلیپیج ','slippage ')+sp.toFixed(2)+'%)</div>'}}
  return h}
 $e('ob-go').onclick=function(){var ref=num('c-en'),sl=num('c-st'),tp=num('c-tp');
  if(!(ref>0)||!(sl>0)||ref===sl){out('<div class="obw">'+L('اول قیمت ورود و حد ضرر را در ماشین‌حساب بالا وارد کن.','Enter your entry price and stop in the calculator above first.')+'</div>');return}
@@ -3059,7 +3059,7 @@ $e('ob-go').onclick=function(){var ref=num('c-en'),sl=num('c-st'),tp=num('c-tp')
  ss('obCoin',coin);var v=$e('ob-ex').value,custom=null,ex='binance',name='Binance';
  if(v.slice(0,2)==='c:'){custom=customs()[+v.slice(2)];if(!custom){out('<div class="obw">'+L('صرافی پیدا نشد','Exchange not found')+'</div>');return}name=custom.name}
  else{ex=v.slice(2);name=($e('ob-ex').selectedOptions[0]||{}).textContent||ex}
- var tk=Math.max(0,parseInt($e('ob-tk').value,10)||10),perp=$e('ob-mk').value!=='spot',qty=parseFloat(String((document.getElementById('c-qty')||{}).textContent||'').replace(/,/g,''))||0;
+ var tk=1,perp=$e('ob-mk').value!=='spot',qty=parseFloat(String((document.getElementById('c-qty')||{}).textContent||'').replace(/,/g,''))||0;
  var btn=$e('ob-go');btn.disabled=true;out('<div class="obs">…</div>');
  api('POST','/api/book',{coin:coin,ex:ex,perp:perp,custom:custom}).then(function(d){out(analyze(d,ref,sl,tp,tk,qty,name));var u=$e('ob-use');if(u)u.onclick=function(){var i=$e('c-en');i.value=u.dataset.p;i.dispatchEvent(new Event('input',{bubbles:true}));window.scrollTo({top:0,behavior:'smooth'})}})
  .catch(function(e){out('<div class="obw">'+esc2((e&&e.message)||e)+'</div>')}).then(function(){btn.disabled=false})};
