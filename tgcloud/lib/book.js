@@ -1,7 +1,7 @@
 import { fetch } from 'sdk';
 // ---- order book (depth) adapters: public endpoints only, no API keys. Sizes are normalised to BASE units (coins).
 async function bookJson(url, ms) {
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(ms || 4000) });
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache" }, cf: { cacheTtl: 0, cacheEverything: false }, signal: AbortSignal.timeout(ms || 4000) });
   if (!r.ok) throw new Error(new URL(url).hostname + " " + r.status);
   return r.json();
 }
@@ -15,7 +15,7 @@ function bookRows(a, mult) {
 function bookDone(bids, asks, approx) {
   bids.sort((a, b) => b[0] - a[0]); asks.sort((a, b) => a[0] - b[0]);
   if (!bids.length || !asks.length) throw new Error("empty order book (symbol not listed on this exchange?)");
-  return { bids: bids.slice(0, 1500), asks: asks.slice(0, 1500), approx: !!approx };
+  return { bids: bids.slice(0, 1500), asks: asks.slice(0, 1500), approx: !!approx, t: Date.now() };
 }
 async function fetchBook(ex, c, perp) {
   const S = c + "USDT";

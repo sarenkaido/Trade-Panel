@@ -168,7 +168,7 @@ async function getPerp(b) {
 
 // ---- order book (depth) adapters: public endpoints only, no API keys. Sizes are normalised to BASE units (coins).
 async function bookJson(url, ms) {
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(ms || 4000) });
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache" }, cf: { cacheTtl: 0, cacheEverything: false }, signal: AbortSignal.timeout(ms || 4000) });
   if (!r.ok) throw new Error(new URL(url).hostname + " " + r.status);
   return r.json();
 }
@@ -182,7 +182,7 @@ function bookRows(a, mult) {
 function bookDone(bids, asks, approx) {
   bids.sort((a, b) => b[0] - a[0]); asks.sort((a, b) => a[0] - b[0]);
   if (!bids.length || !asks.length) throw new Error("empty order book (symbol not listed on this exchange?)");
-  return { bids: bids.slice(0, 1500), asks: asks.slice(0, 1500), approx: !!approx };
+  return { bids: bids.slice(0, 1500), asks: asks.slice(0, 1500), approx: !!approx, t: Date.now() };
 }
 async function fetchBook(ex, c, perp) {
   const S = c + "USDT";
@@ -3055,7 +3055,7 @@ function analyze(d,ref,sl,tp,ticks,qty,exName){
  var tpWalls=[],slWalls=[];
  if(dir==='short'){tpWalls=bw.filter(function(w){return w.top<(trig||ref)&&tp>0&&w.top>=tp}).sort(function(a,b){return b.top-a.top});slWalls=aw.filter(function(w){return w.top>ref&&w.top<=sl}).sort(function(a,b){return a.top-b.top})}
  else{tpWalls=aw.filter(function(w){return w.top>(trig||ref)&&tp>0&&w.top<=tp}).sort(function(a,b){return a.top-b.top});slWalls=bw.filter(function(w){return w.top<ref&&w.top>=sl}).sort(function(a,b){return b.top-a.top})}
- var tag=d.approx?'~':'',h='<div class="obs">'+esc2(exName)+' · '+pf(mid)+'</div>';
+ var tag=d.approx?'~':'',h='<div class="obs">'+esc2(exName)+' · '+(d.perp===false?'spot':'perp')+' · bid '+pf(bids[0][0])+' / ask '+pf(asks[0][0])+(d.t?' · '+new Date(d.t).toLocaleTimeString('en-GB'):'')+'</div>';
  var wr=function(w){return w.hi>w.lo?pf(w.lo)+' – '+pf(w.hi):pf(w.top)};
  if(wall){h+='<div class="obg"><div class="obgl">'+L('قیمت ورود پیشنهادی','Suggested entry')+'</div>'
   +'<div class="obgv big"><span>'+pf(trig)+'</span><button type="button" class="obb" id="ob-use" data-p="'+pf(trig)+'">'+L('استفاده','Use')+'</button></div>'
@@ -3076,7 +3076,7 @@ $e('ob-go').onclick=function(){var ref=num('c-en'),sl=num('c-st'),tp=num('c-tp')
  else{ex=v.slice(2);name=($e('ob-ex').selectedOptions[0]||{}).textContent||ex}
  var tk=1,perp=$e('ob-mk').value!=='spot',qty=parseFloat(String((document.getElementById('c-qty')||{}).textContent||'').replace(/,/g,''))||0;
  var btn=$e('ob-go');btn.disabled=true;out('<div class="obs">…</div>');
- api('POST','/api/book',{coin:coin,ex:ex,perp:perp,custom:custom}).then(function(d){var nm=name,note='';if(!custom&&d.used&&d.used!==ex){BUILT.forEach(function(b){if(b[0]===d.used)nm=b[1]});note='<div class="obw">'+L(name+' جواب نداد؛ از '+nm+' استفاده شد.',name+' did not answer; used '+nm+'.')+'</div>'}out(note+analyze(d,ref,sl,tp,tk,qty,nm));var u=$e('ob-use');if(u)u.onclick=function(){var i=$e('c-en');i.value=u.dataset.p;i.dispatchEvent(new Event('input',{bubbles:true}));window.scrollTo({top:0,behavior:'smooth'})}})
+ api('POST','/api/book',{coin:coin,ex:ex,perp:perp,custom:custom}).then(function(d){d.perp=perp;var nm=name,note='';if(!custom&&d.used&&d.used!==ex){BUILT.forEach(function(b){if(b[0]===d.used)nm=b[1]});note='<div class="obw">'+L(name+' جواب نداد؛ از '+nm+' استفاده شد.',name+' did not answer; used '+nm+'.')+'</div>'}out(note+analyze(d,ref,sl,tp,tk,qty,nm));var u=$e('ob-use');if(u)u.onclick=function(){var i=$e('c-en');i.value=u.dataset.p;i.dispatchEvent(new Event('input',{bubbles:true}));window.scrollTo({top:0,behavior:'smooth'})}})
  .catch(function(e){out('<div class="obw">'+esc2((e&&e.message)||e)+'</div>')}).then(function(){btn.disabled=false})};
 })();</script>
 <script>(function(){var en=document.documentElement.lang==='en';
