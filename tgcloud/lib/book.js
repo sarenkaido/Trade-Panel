@@ -88,4 +88,19 @@ async function fetchCustomBook(cfg, c) {
   return bookDone(bookRows(bookPath(d, cfg.bids), cfg.mult), bookRows(bookPath(d, cfg.asks), cfg.mult));
 }
 
-export { fetchBook, fetchCustomBook };
+const BOOK_ORDER = ["binance", "okx", "bitget", "bybit", "gate", "mexc", "kucoin"];
+// The chosen exchange first; if it does not answer (blocked region, symbol not listed...) the others are asked together and the best one that answers is used.
+async function fetchBookAuto(ex, c, perp) {
+  const errs = [], msg = (e) => String((e && e.message) || e).slice(0, 48);
+  if (BOOK_ORDER.includes(ex)) {
+    try { const d = await fetchBook(ex, c, perp); d.used = ex; return d; } catch (e) { errs.push(ex + ": " + msg(e)); }
+  }
+  const rest = BOOK_ORDER.filter((x) => x !== ex);
+  const res = await Promise.allSettled(rest.map((e) => fetchBook(e, c, perp)));
+  for (let i = 0; i < res.length; i++) {
+    if (res[i].status === "fulfilled") { const d = res[i].value; d.used = rest[i]; return d; }
+    errs.push(rest[i] + ": " + msg(res[i].reason));
+  }
+  throw new Error(errs.join(" | ").slice(0, 300));
+}
+export { fetchBook, fetchBookAuto, fetchCustomBook };

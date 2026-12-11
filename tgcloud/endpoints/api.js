@@ -3,7 +3,7 @@ import { eq, and } from 'sdk/db';
 import { userState, miniUsers } from '../schema.js';
 import runCron from './cron.js';
 import { idxName, getIndexValue } from '../lib/market-index.js';
-import { fetchBook, fetchCustomBook } from '../lib/book.js';
+import { fetchBookAuto, fetchCustomBook } from '../lib/book.js';
 
 const fail = (message, status = 400) => { throw new EndpointError(message, { status }); };
 async function read(userId, key, fallback) {
@@ -205,7 +205,7 @@ export default async function (input, ctx) {
   if(path==='/api/book'&&method==='POST'){
     const base=String(body.coin||'').toUpperCase().replace(/\.P$/,'').replace(/USDT$/,'').replace(/[^A-Z0-9]/g,'').slice(0,14);
     if(!base)fail('coin is required');
-    try{return body.custom?await fetchCustomBook(body.custom,base):await fetchBook(String(body.ex||'binance'),base,body.perp!==false);}
+    try{return body.custom?await fetchCustomBook(body.custom,base):await fetchBookAuto(String(body.ex||'binance'),base,body.perp!==false);}
     catch(e){fail(String((e&&e.message)||e).slice(0,160));}
   }
   if(path==='/api/alerts/reorder'&&method==='POST'){
